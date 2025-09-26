@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Penjadwalan Sidang</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="app-layout">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <i class='bx bxs-institution logo-icon'></i>
+                <span class="logo-text">E-Sidang</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#beranda" class="nav-link active" data-page="beranda"><i class='bx bxs-dashboard'></i><span>Beranda</span></a></li>
+                <li><a href="#tambah-jadwal" class="nav-link" data-page="tambah-jadwal"><i class='bx bxs-calendar-plus'></i><span>Tambah Jadwal</span></a></li>
+                <li><a href="#daftar-sidang" class="nav-link" data-page="daftar-sidang"><i class='bx bxs-file-blank'></i><span>Daftar Sidang</span></a></li>
+                </ul>
+            <div class="sidebar-footer">
+                <div class="theme-switcher">
+                    <i class='bx bxs-sun'></i>
+                    <label class="switch"><input type="checkbox" id="dark-mode-toggle"><span class="slider"></span></label>
+                    <i class='bx bxs-moon'></i>
+                </div>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <div class="running-text-container">
+                <i class='bx bxs-megaphone'></i>
+                <div class="text-wrapper">
+                    <p id="running-text-message">Selamat datang di Dashboard E-Sidang.</p>
+                </div>
+            </div>
+
+            <header class="main-header">
+                <h1 id="page-title">Beranda</h1>
+                <div class="header-actions">
+                    <button id="export-data-btn" class="header-btn"><i class='bx bxs-file-export'></i> Ekspor ke Excel</button>
+                    <button id="import-data-btn" class="header-btn"><i class='bx bxs-file-import'></i> Impor dari JSON</button>
+                    <button id="notification-permission-btn" class="header-btn"><i class='bx bxs-bell'></i> Aktifkan Notifikasi</button>
+                </div>
+            </header>
+
+            <section id="beranda" class="page active">
+                <div class="page-header">
+                    <h2>Selamat Datang di Dashboard</h2>
+                    <p id="current-datetime">Memuat waktu...</p>
+                </div>
+                <div class="countdown-card">
+                    <h2>Sidang Berikutnya dalam</h2>
+                    <div id="countdown-timer">
+                        <div><span id="days">00</span>Hari</div>
+                        <div><span id="hours">00</span>Jam</div>
+                        <div><span id="minutes">00</span>Menit</div>
+                        <div><span id="seconds">00</span>Detik</div>
+                    </div>
+                    <h3 id="next-case-title">Memuat jadwal...</h3>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><i class='bx bx-calendar-check'></i><div class="stat-info"><span class="stat-value" id="total-upcoming">0</span><span class="stat-label">Jadwal Akan Datang</span></div></div>
+                    <div class="stat-card"><i class='bx bx-check-double'></i><div class="stat-info"><span class="stat-value" id="total-completed">0</span><span class="stat-label">Sidang Selesai</span></div></div>
+                    <div class="stat-card"><i class='bx bxs-flag-alt'></i><div class="stat-info"><span class="stat-value" id="total-high-priority">0</span><span class="stat-label">Prioritas Tinggi</span></div></div>
+                </div>
+                <div class="glass-card" style="margin-top: 2rem;">
+                    <h2>Ringkasan Status Sidang</h2>
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </section>
+
+            <section id="tambah-jadwal" class="page">
+                <div class="page-header">
+                    <h2>Tambah atau Edit Jadwal Sidang</h2>
+                    <p>Isi formulir di bawah untuk menambahkan jadwal baru atau memperbarui yang sudah ada.</p>
+                </div>
+                <div class="glass-card form-wrapper">
+                    <h2 id="form-title"><i class='bx bxs-calendar-plus'></i> Formulir Jadwal Sidang</h2>
+                    <form id="schedule-form">
+                        <input type="hidden" id="schedule-id">
+                        <div class="form-group"><label for="case-title">Judul / Nomor Perkara</label><div class="input-wrapper"><i class='bx bx-notepad'></i><input type="text" id="case-title" placeholder="Contoh: Perkara No. 123/Pdt.G/2025" required></div></div>
+                        <div class="form-row"><div class="form-group"><label for="case-date">Tanggal Sidang</label><div class="input-wrapper"><i class='bx bxs-calendar'></i><input type="date" id="case-date" required></div></div><div class="form-group"><label for="case-time">Waktu Sidang</label><div class="input-wrapper"><i class='bx bxs-time-five'></i><input type="time" id="case-time" required></div></div></div>
+                        <div class="form-row"><div class="form-group"><label for="case-priority">Prioritas</label><div class="input-wrapper select-wrapper"><i class='bx bxs-flag-alt'></i><select id="case-priority" required><option value="Rendah">Rendah</option><option value="Sedang" selected>Sedang</option><option value="Tinggi">Tinggi</option></select></div></div><div class="form-group"><label for="case-status">Status</label><div class="input-wrapper select-wrapper"><i class='bx bx-check-square'></i><select id="case-status" required><option value="Akan Datang">Akan Datang</option><option value="Ditunda">Ditunda</option><option value="Selesai">Selesai</option></select></div></div></div>
+                        <div class="form-group">
+                            <label for="case-file">Lampirkan Berkas (Opsional)</label>
+                            <div class="input-wrapper">
+                                <i class='bx bxs-file-plus'></i>
+                                <input type="file" id="case-file">
+                                <span id="existing-file-info" class="existing-file"></span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="case-note">Catatan (Opsional)</label>
+                            <div class="input-wrapper">
+                                <i class='bx bxs-note'></i>
+                                <textarea id="case-note" rows="4" placeholder="Tambahkan catatan terkait sidang ini..."></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions"><button type="button" id="cancel-edit-button" class="hidden">Batal</button><button type="submit" id="submit-button"><i class='bx bx-save'></i> Simpan Jadwal</button></div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="daftar-sidang" class="page">
+                 <div class="page-header">
+                    <h2>Daftar Seluruh Jadwal Sidang</h2>
+                    <div class="list-controls">
+                        <div class="search-wrapper"><i class='bx bx-search'></i><input type="search" id="search-input" placeholder="Cari berdasarkan judul..."></div>
+                        <div class="filter-group">
+                            <select id="filter-status"><option value="all">Semua Status</option><option value="Akan Datang">Akan Datang</option><option value="Ditunda">Ditunda</option><option value="Selesai">Selesai</option></select>
+                            <select id="filter-priority"><option value="all">Semua Prioritas</option><option value="Tinggi">Tinggi</option><option value="Sedang">Sedang</option><option value="Rendah">Rendah</option></select>
+                            <select id="sort-by"><option value="date-asc">Urutkan: Terbaru</option><option value="date-desc">Urutkan: Terlama</option><option value="priority">Urutkan: Prioritas</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="schedule-grid-container">
+                    <div class="grid-header"><div>Perkara</div><div>Tanggal & Waktu</div><div class="text-center">Prioritas</div><div class="text-center">Status</div><div class="text-center">Aksi</div></div>
+                    <ul id="schedule-list"></ul>
+                    <div id="empty-state" class="empty-state"><div id="lottie-empty-state"></div><p>Tidak ada jadwal yang cocok dengan filter Anda.</p></div>
+                </div>
+            </section>
+            
+            </main>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.10.2/lottie.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
